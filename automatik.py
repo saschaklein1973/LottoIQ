@@ -1,0 +1,24 @@
+import json, pathlib, datetime as dt, secrets, urllib.request
+from zoneinfo import ZoneInfo
+p=pathlib.Path('lotto-history.json'); now=dt.datetime.now(ZoneInfo('Europe/Berlin')); today=now.date()
+s=json.loads(p.read_text()) if p.exists() else {'start':today.isoformat(),'tickets':[],'results':{},'missed':[]}
+rng=secrets.SystemRandom()
+# Only prepare future dates, never reconstruct past predictions.
+for i in range(1,8):
+ d=today+dt.timedelta(days=i)
+ if d.weekday() not in (2,5): continue
+ target=d.isoformat()
+ if any(t['target']==target for t in s['tickets']): continue
+ for kind,slots,n in [('normal',range(1,7),6),('system',[1],12)]:
+  for slot in slots:
+   s['tickets'].append(dict(target=target,kind=kind,slot=slot,nums=sorted(rng.sample(range(1,50),n)),strategy='random',spec='12/22' if kind=='system' else None,created=today.isoformat(),createdAt=now.isoformat()))
+try:
+ with urllib.request.urlopen('https://raw.githubusercontent.com/enoks/LottOrakel-Data/main/draws.json',timeout=30) as r: data=json.load(r)
+ for x in data:
+  date=x['date']; nums=x['numbers']
+  if s['start']<=date<=today.isoformat() and len(nums)==6 and len(set(nums))==6 and all(type(n)==int and 1<=n<=49 for n in nums): s['results'][date]={'date':date,'nums':nums}
+ s['feedError']=False
+except Exception as e:
+ print('Archiv:',e); s['feedError']=True
+s['missed']=sorted(d for d in s['results'] if not any(t['target']==d for t in s['tickets']))
+s['updated']=now.isoformat(); p.write_text(json.dumps(s,ensure_ascii=False,separators=(',',':'))+'\n')
