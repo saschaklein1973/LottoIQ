@@ -11,7 +11,7 @@ for i in range(1,8):
  if any(t['target']==target for t in s['tickets']): continue
  for kind,slots,n in [('normal',range(1,7),6),('system',[1],12)]:
   for slot in slots:
-   s['tickets'].append(dict(target=target,kind=kind,slot=slot,nums=sorted(rng.sample(range(1,50),n)),strategy='random',spec='12/22' if kind=='system' else None,created=today.isoformat(),createdAt=now.isoformat()))
+   s['tickets'].append(dict(target=target,kind=kind,slot=slot,nums=sorted(rng.sample(range(1,50),n)),strategy='random',spec='12/22' if kind=='system' else None,created=today.isoformat(),createdAt=now.isoformat(),superzahl=rng.randrange(10)))
 try:
  with urllib.request.urlopen('https://raw.githubusercontent.com/enoks/LottOrakel-Data/main/draws.json',timeout=30) as r: data=json.load(r)
  for x in data:
