@@ -27,7 +27,7 @@ try:
 except Exception as e:
  print('Archiv:',e); s['feedError']=True
 # Official latest published payout rates; keep older rates intact.
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 
 def import_quoten(payload, state, today):
  date=dt.datetime.strptime(payload['Datum'], '%d.%m.%Y').date().isoformat()
@@ -36,8 +36,11 @@ def import_quoten(payload, state, today):
  rates={}
  for i in range(1,10):
   value=payload.get('Gewinnklasse'+str(i))
-  if type(value) not in (int,float,Decimal): continue
-  amount=Decimal(str(value))
+  if type(value) not in (int,float,Decimal,str): continue
+  try:
+   amount=Decimal(str(value).strip())
+  except InvalidOperation:
+   continue
   if amount.is_finite() and amount>0 and amount==amount.quantize(Decimal('0.01')):
    rates[str(i)]=float(amount)
  if not rates: raise ValueError('Keine gueltigen Gewinnquoten')
