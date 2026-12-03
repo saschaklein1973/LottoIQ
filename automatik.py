@@ -49,6 +49,7 @@ def import_quoten(payload, state, today):
 try:
  req=urllib.request.Request('https://services.lotto-hessen.de/spielinformationen/quoten/lotto',headers={'Accept':'application/json'})
  with urllib.request.urlopen(req,timeout=30) as r: payload=json.load(r,parse_float=Decimal)
+ print('QUOTEN-DIAGNOSE:', json.dumps(payload, ensure_ascii=False, default=str)[:20000])
  date,count=import_quoten(payload,s,today)
  print('Gewinnquoten:',date,count)
  s['quotenError']=False
