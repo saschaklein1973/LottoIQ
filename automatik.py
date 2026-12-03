@@ -16,7 +16,13 @@ try:
  with urllib.request.urlopen('https://raw.githubusercontent.com/enoks/LottOrakel-Data/main/draws.json',timeout=30) as r: data=json.load(r)
  for x in data:
   date=x['date']; nums=x['numbers']
-  if s['start']<=date<=today.isoformat() and len(nums)==6 and len(set(nums))==6 and all(type(n)==int and 1<=n<=49 for n in nums): s['results'][date]={'date':date,'nums':nums}
+  if s['start']<=date<=today.isoformat() and len(nums)==6 and len(set(nums))==6 and all(type(n)==int and 1<=n<=49 for n in nums):
+   result=s['results'].setdefault(date,{})
+   if 'nums' in result and sorted(result['nums'])!=sorted(nums):
+    print('Abweichende Ziehung, nicht überschrieben:',date); continue
+   result.update(date=date,nums=nums)
+   sz=x.get('superzahl')
+   if type(sz)==int and 0<=sz<=9: result['superzahl']=sz
  s['feedError']=False
 except Exception as e:
  print('Archiv:',e); s['feedError']=True
