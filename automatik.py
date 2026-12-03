@@ -26,5 +26,33 @@ try:
  s['feedError']=False
 except Exception as e:
  print('Archiv:',e); s['feedError']=True
+# Official latest published payout rates; keep older rates intact.
+from decimal import Decimal
+
+def import_quoten(payload, state, today):
+ date=dt.datetime.strptime(payload['Datum'], '%d.%m.%Y').date().isoformat()
+ if not state['start']<=date<=today.isoformat() or date not in state['results']:
+  raise ValueError('Kein passendes Ziehungsergebnis: '+date)
+ rates={}
+ for i in range(1,10):
+  value=payload.get('Gewinnklasse'+str(i))
+  if type(value) not in (int,float,Decimal): continue
+  amount=Decimal(str(value))
+  if amount.is_finite() and amount>0 and amount==amount.quantize(Decimal('0.01')):
+   rates[str(i)]=float(amount)
+ if not rates: raise ValueError('Keine gueltigen Gewinnquoten')
+ result=state['results'][date]
+ result.setdefault('quoten',{}).update(rates)
+ result['quotenQuelle']='LOTTO Hessen'
+ return date,len(rates)
+
+try:
+ req=urllib.request.Request('https://services.lotto-hessen.de/spielinformationen/quoten/lotto',headers={'Accept':'application/json'})
+ with urllib.request.urlopen(req,timeout=30) as r: payload=json.load(r,parse_float=Decimal)
+ date,count=import_quoten(payload,s,today)
+ print('Gewinnquoten:',date,count)
+ s['quotenError']=False
+except Exception as e:
+ print('Gewinnquoten:',e); s['quotenError']=True
 s['missed']=sorted(d for d in s['results'] if not any(t['target']==d for t in s['tickets']))
 s['updated']=now.isoformat(); p.write_text(json.dumps(s,ensure_ascii=False,separators=(',',':'))+'\n')
